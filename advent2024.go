@@ -10,12 +10,75 @@ import (
 )
 
 func main() {
-	day2Level1()
+	day2Level2()
+}
+
+func day2LevelPlays(nums []int) bool {
+	for i := 0; i < len(nums); i++ {
+		switch i {
+		case 0:
+			continue
+		case 1:
+			switch nums[0] - nums[1] {
+			case -3, -2, -1, 1, 2, 3:
+				continue
+			default:
+				return false
+			}
+		}
+
+		lastD := nums[i-2] - nums[i-1]
+		diff := nums[i-1] - nums[i]
+		if (diff < 0 && lastD > 0) || (diff > 0 && lastD < 0) {
+			return false
+		}
+		switch diff {
+		case -3, -2, -1, 1, 2, 3:
+			continue
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func day2Level2() {
+	levels := day2Input()
+	validLevels := 0
+	for _, origLevel := range levels {
+		for i := range origLevel {
+			level := make([]int, len(origLevel))
+			copy(level, origLevel)
+			copy(level[1:], level[0:i])
+			level = level[1:]
+
+			success := day2LevelPlays(level)
+			if success {
+				validLevels++
+				break
+			}
+		}
+	}
+
+	fmt.Println("Valid Levels: ", validLevels)
 }
 
 func day2Level1() {
+	levels := day2Input()
+	validLevels := 0
+	for _, level := range levels {
+		plays := day2LevelPlays(level)
+		if !plays {
+			continue
+		}
+		validLevels++
+	}
+
+	fmt.Println("Valid Levels: ", validLevels)
+}
+
+func day2Input() (levels [][]int) {
 	scanner := bufio.NewScanner(os.Stdin)
-	levels := make([][]int, 0)
 	for scanner.Scan() {
 		line := scanner.Text()
 		level := strings.Fields(line)
@@ -33,32 +96,7 @@ func day2Level1() {
 		levels = append(levels, intLevel)
 	}
 
-	validLevels := 0
-	for _, level := range levels {
-		if len(level) == 1 {
-			validLevels++
-			continue
-		}
-
-		descending := level[0] > level[1]
-		last := level[0]
-		for ind, current := range level {
-			if ind == 0 {
-				continue
-			}
-			diff := current - last
-			last = current
-			if descending && (diff > -1 || diff < -3) {
-				break
-			} else if !descending && (diff < 1 || diff > 3) {
-				break
-			} else if ind == len(level)-1 {
-				validLevels++
-			}
-		}
-	}
-
-	fmt.Println("Valid Levels: ", validLevels)
+	return
 }
 
 func day1Level2() {
