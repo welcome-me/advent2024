@@ -11,31 +11,25 @@ import (
 )
 
 func main() {
-	day3Level2()
+	day3Level1()
 }
 
 func day3Level2() {
-	ops := day3Input(true)
+	ops := day3Input()
 	total := 0
 	skipMuls := false
 	for _, o := range ops {
-		if o[0] == "don't()" {
+		if o.Dont {
 			skipMuls = true
 			continue
-		} else if o[0] == "do()" {
+		} else if o.Do {
 			skipMuls = false
 			continue
 		} else if skipMuls {
 			continue
 		}
 
-		f, s := o[3], o[4]
-		fi, errf := strconv.Atoi(f)
-		si, errs := strconv.Atoi(s)
-		if errf != nil || errs != nil {
-			panic("Not ints")
-		}
-		total += si * fi
+		total += o.MulTotal
 	}
 
 	fmt.Println("Inputs: ", len(ops))
@@ -43,41 +37,53 @@ func day3Level2() {
 }
 
 func day3Level1() {
-	ops := day3Input(false)
+	ops := day3Input()
 	total := 0
 	for _, o := range ops {
-		f, s := o[1], o[2]
-		fi, errf := strconv.Atoi(f)
-		si, errs := strconv.Atoi(s)
-		if errf != nil || errs != nil {
-			panic("Not ints")
-		}
-		total += si * fi
+		total += o.MulTotal
 	}
 
 	fmt.Println("Inputs: ", len(ops))
 	fmt.Println("Total: ", total)
 }
 
-func day3Input(includeConditionals bool) (operations [][]string) {
+func day3Input() (operations []day3Match) {
 	scanner := bufio.NewScanner(os.Stdin)
-	r, err := regexp.Compile(`mul\((\d{1,3}),(\d{1,3})\)`)
-	if includeConditionals {
-		r, err = regexp.Compile(`(do\(\)|don't\(\))|(mul\((\d{1,3}),(\d{1,3})\))`)
-	}
+	r, err := regexp.Compile(`(do\(\)|don't\(\))|(mul\((\d{1,3}),(\d{1,3})\))`)
 	if err != nil {
 		panic(err)
 	}
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		m := r.FindAllStringSubmatch(line, -1)
-		if m == nil {
+		matches := r.FindAllStringSubmatch(line, -1)
+		if matches == nil {
 			panic(err)
 		}
-		operations = append(operations, m...)
+		for _, m := range matches {
+			switch m[0] {
+			case "don't()":
+				operations = append(operations, day3Match{Dont: true})
+			case "do()":
+				operations = append(operations, day3Match{Do: true})
+			default:
+				f, s := m[3], m[4]
+				fi, errf := strconv.Atoi(f)
+				si, errs := strconv.Atoi(s)
+				if errf != nil || errs != nil {
+					panic("Not ints")
+				}
+				operations = append(operations, day3Match{MulTotal: fi * si})
+			}
+		}
 	}
 	return
+}
+
+type day3Match struct {
+	Dont     bool
+	Do       bool
+	MulTotal int
 }
 
 func day2LevelPlays(nums []int) bool {
