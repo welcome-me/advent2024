@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 func main() {
@@ -82,16 +81,27 @@ func day4Level1WordsFromPos(r, c int, board []string) (count int) {
 func day4Level1() {
 	board := day4Input()
 	occurences := 0
-	start := time.Now()
-	for r, _ := range board {
-		for c, _ := range board[r] {
-			if board[r][c] == 'X' {
-				occurences += day4Level1WordsFromPos(r, c, board)
+	ch := make(chan int)
+
+	for loo := 0; loo < 1000; loo++ {
+		go func() {
+			count := 0
+			for r, _ := range board {
+				for c, _ := range board[r] {
+					if board[r][c] == 'X' {
+						count += day4Level1WordsFromPos(r, c, board)
+					}
+				}
 			}
-		}
+			ch <- count
+		}()
 	}
 
-	fmt.Println("Occurs: ", occurences, " in ", time.Now().Sub(start))
+	for r := 0; r < 1000; r++ {
+		occurences += <-ch
+	}
+
+	fmt.Println("Occurs: ", occurences)
 }
 
 func day4Input() (board []string) {
