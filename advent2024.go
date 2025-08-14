@@ -4,13 +4,80 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 )
 
 func main() {
-	day2Level2()
+	day3Level2()
+}
+
+func day3Level2() {
+	ops := day3Input(true)
+	total := 0
+	skipMuls := false
+	for _, o := range ops {
+		if o[0] == "don't()" {
+			skipMuls = true
+			continue
+		} else if o[0] == "do()" {
+			skipMuls = false
+			continue
+		} else if skipMuls {
+			continue
+		}
+
+		f, s := o[3], o[4]
+		fi, errf := strconv.Atoi(f)
+		si, errs := strconv.Atoi(s)
+		if errf != nil || errs != nil {
+			panic("Not ints")
+		}
+		total += si * fi
+	}
+
+	fmt.Println("Inputs: ", len(ops))
+	fmt.Println("Total: ", total)
+}
+
+func day3Level1() {
+	ops := day3Input(false)
+	total := 0
+	for _, o := range ops {
+		f, s := o[1], o[2]
+		fi, errf := strconv.Atoi(f)
+		si, errs := strconv.Atoi(s)
+		if errf != nil || errs != nil {
+			panic("Not ints")
+		}
+		total += si * fi
+	}
+
+	fmt.Println("Inputs: ", len(ops))
+	fmt.Println("Total: ", total)
+}
+
+func day3Input(includeConditionals bool) (operations [][]string) {
+	scanner := bufio.NewScanner(os.Stdin)
+	r, err := regexp.Compile(`mul\((\d{1,3}),(\d{1,3})\)`)
+	if includeConditionals {
+		r, err = regexp.Compile(`(do\(\)|don't\(\))|(mul\((\d{1,3}),(\d{1,3})\))`)
+	}
+	if err != nil {
+		panic(err)
+	}
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		m := r.FindAllStringSubmatch(line, -1)
+		if m == nil {
+			panic(err)
+		}
+		operations = append(operations, m...)
+	}
+	return
 }
 
 func day2LevelPlays(nums []int) bool {
