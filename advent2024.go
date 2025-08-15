@@ -11,7 +11,65 @@ import (
 )
 
 func main() {
-	day4Level1()
+	day5Level1()
+}
+
+func pagesMatchRules(rules []day5Rule, pages []int) bool {
+	for pI, p := range pages {
+		for _, r := range rules {
+			for _, p2 := range pages[pI+1:] {
+				if r.First == p2 && r.Second == p {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+func day5Level1() {
+	rules, pageLists := day5Input()
+	sum := 0
+	for _, pages := range pageLists {
+		if pagesMatchRules(rules, pages) {
+			sum += pages[len(pages)/2]
+		}
+	}
+
+	fmt.Println("Sum: ", sum)
+}
+
+func day5Input() (ruleSets []day5Rule, update [][]int) {
+	z := bufio.NewScanner(os.Stdin)
+	for z.Scan() {
+		line := z.Text()
+		if line == "" {
+			break
+		}
+
+		f, _ := strconv.Atoi(line[0:2])
+		s, _ := strconv.Atoi(line[3:])
+		ruleSets = append(ruleSets, day5Rule{First: f, Second: s})
+	}
+	for z.Scan() {
+		line := z.Text()
+		pages := make([]int, 0)
+		tokens := strings.Split(line, ",")
+		for _, token := range tokens {
+			i, err := strconv.Atoi(token)
+			if err != nil {
+				panic(err)
+			}
+			pages = append(pages, i)
+		}
+		update = append(update, pages)
+	}
+
+	return
+}
+
+type day5Rule struct {
+	First, Second int
 }
 
 func day4Level2Solver(r, c int, board []string) bool {
