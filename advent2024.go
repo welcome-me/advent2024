@@ -5,33 +5,88 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
 func main() {
-	day5Level1()
+	day5Level2()
 }
 
-func pagesMatchRules(rules []day5Rule, pages []int) bool {
+func pagesMatchRules(rules []day5Rule, pages []int) (bool, int) {
 	for pI, p := range pages {
 		for _, r := range rules {
 			for _, p2 := range pages[pI+1:] {
 				if r.First == p2 && r.Second == p {
-					return false
+					return false, pI
 				}
 			}
 		}
 	}
-	return true
+	return true, -1
+}
+
+func day5Level2() {
+	rules, pageLists := day5Input()
+	sum := 0
+
+	getIndex := func(page int, orderedPages []int) int {
+		if len(orderedPages) == 0 {
+			return 0
+		}
+
+		matchingRules := make([]day5Rule, 0)
+		for _, r := range rules {
+			if r.First == page || r.Second == page {
+				matchingRules = append(matchingRules, r)
+			}
+		}
+
+		for i := 0; i < len(orderedPages); i++ {
+			for _, r := range matchingRules {
+				// we must be after this one
+				if r.First == orderedPages[i] && r.Second == page {
+					continue
+					// we must be before this one
+				} else if r.First == page && r.Second == orderedPages[i] {
+					return i
+				}
+			}
+		}
+
+		return len(orderedPages)
+	}
+
+	for _, pageList := range pageLists {
+		if m, _ := pagesMatchRules(rules, pageList); m {
+			continue
+		}
+
+		lPage := len(pageList)
+		orderedPages := make([]int, 0)
+		// insert the rules at random by brute-forcing where they should be in the list
+		for _, pageToInsert := range pageList {
+			index := getIndex(pageToInsert, orderedPages)
+			orderedPages = slices.Insert(orderedPages, index, pageToInsert)
+		}
+		plays, miss := pagesMatchRules(rules, orderedPages)
+		if !plays {
+			println(plays, miss)
+			panic("Failed...")
+		}
+		sum += orderedPages[lPage/2]
+	}
+
+	fmt.Println("Sum: ", sum)
 }
 
 func day5Level1() {
 	rules, pageLists := day5Input()
 	sum := 0
 	for _, pages := range pageLists {
-		if pagesMatchRules(rules, pages) {
+		if m, _ := pagesMatchRules(rules, pages); m {
 			sum += pages[len(pages)/2]
 		}
 	}
