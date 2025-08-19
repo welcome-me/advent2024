@@ -12,10 +12,61 @@ import (
 )
 
 func main() {
-	day5Level2()
+	day6Level1()
 }
 
-func pagesMatchRules(rules []day5Rule, pages []int) (bool, int) {
+func day6Level1() {
+	in := day6Input()
+	guardDirections := []struct {
+		X int
+		Y int
+	}{{0, -1}, {1, 0}, {0, +1}, {-1, 0}}
+
+	guardR, guardC := 0, 0
+	for rIndex, r := range in {
+		for cIndex, c := range r {
+			if c == '^' {
+				guardR = rIndex
+				guardC = cIndex
+			}
+		}
+	}
+
+	vector := guardDirections[0]
+	distinctMoves := make(map[day6Pos]bool)
+	distinctMoves[day6Pos{guardR, guardC}] = true
+	for {
+		newR := guardR + vector.Y
+		newC := guardC + vector.X
+		if newR < 0 || newR == len(in) || newC < 0 || newC == len(in[0]) {
+			break
+		} else if in[newR][newC] == '#' {
+			curI := slices.Index(guardDirections, vector)
+			vector = guardDirections[(curI+1)%4]
+			continue
+		}
+		guardR = newR
+		guardC = newC
+		distinctMoves[day6Pos{newR, guardC}] = true
+	}
+
+	fmt.Println("Positions Visited: ", len(distinctMoves))
+}
+
+func day6Input() []string {
+	scanner := bufio.NewScanner(os.Stdin)
+	rows := make([]string, 0)
+	for scanner.Scan() {
+		rows = append(rows, scanner.Text())
+	}
+	return rows
+}
+
+type day6Pos struct {
+	R, C int
+}
+
+func day5PagesMatchRules(rules []day5Rule, pages []int) (bool, int) {
 	for pI, p := range pages {
 		for _, r := range rules {
 			for _, p2 := range pages[pI+1:] {
@@ -60,7 +111,7 @@ func day5Level2() {
 	}
 
 	for _, pageList := range pageLists {
-		if m, _ := pagesMatchRules(rules, pageList); m {
+		if m, _ := day5PagesMatchRules(rules, pageList); m {
 			continue
 		}
 
@@ -71,7 +122,7 @@ func day5Level2() {
 			index := getIndex(pageToInsert, orderedPages)
 			orderedPages = slices.Insert(orderedPages, index, pageToInsert)
 		}
-		plays, miss := pagesMatchRules(rules, orderedPages)
+		plays, miss := day5PagesMatchRules(rules, orderedPages)
 		if !plays {
 			println(plays, miss)
 			panic("Failed...")
@@ -86,7 +137,7 @@ func day5Level1() {
 	rules, pageLists := day5Input()
 	sum := 0
 	for _, pages := range pageLists {
-		if m, _ := pagesMatchRules(rules, pages); m {
+		if m, _ := day5PagesMatchRules(rules, pages); m {
 			sum += pages[len(pages)/2]
 		}
 	}
