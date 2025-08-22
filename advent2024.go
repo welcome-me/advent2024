@@ -15,25 +15,13 @@ func main() {
 	day6Level1and2()
 }
 
-func day6PrintLoop(in []string, visits map[day6GridPos]bool, obstaclePosition day6GridPos, startPos day6GridPos, startDirection day6GuardDirection) {
+func day6PrintLoop(in []string, visits []day6Pos, obstaclePosition day6Pos) {
 	for rowIndex, row := range in {
 		for colIndex, col := range row {
-			_, visited := visits[day6GridPos{rowIndex, colIndex}]
 			switch {
-			case rowIndex == startPos.Row && colIndex == startPos.Col:
-				switch {
-				case startDirection.ChangeX == -1:
-					fmt.Print("L")
-				case startDirection.ChangeX == 1:
-					fmt.Print("R")
-				case startDirection.ChangeY == -1:
-					fmt.Print("U")
-				case startDirection.ChangeY == 1:
-					fmt.Print("D")
-				}
-			case visited:
+			case slices.Contains(visits, day6Pos{rowIndex, colIndex}):
 				fmt.Print("o")
-			case obstaclePosition.Row == rowIndex && obstaclePosition.Col == colIndex:
+			case obstaclePosition.R == rowIndex && obstaclePosition.C == colIndex:
 				fmt.Print("?")
 			case col == '^':
 				fmt.Print(".")
@@ -49,63 +37,87 @@ func day6PrintLoop(in []string, visits map[day6GridPos]bool, obstaclePosition da
 func day6Level1and2() {
 	in := day6Input()
 
-	guardPos := day6GridPos{}
+	nextGuardDirection := func(x, y int) (newX, newY int) {
+		switch {
+		case x == 0 && y == -1:
+			return 1, 0
+		case x == 1 && y == 0:
+			return 0, 1
+		case x == 0 && y == 1:
+			return -1, 0
+		case x == -1 && y == 0:
+			return 0, -1
+		default:
+			panic("invalid combination for x and y")
+		}
+	}
+
+	guardR, guardC := 0, 0
 	for rIndex, r := range in {
 		for cIndex, c := range r {
 			if c == '^' {
-				guardPos = day6GridPos{rIndex, cIndex}
+				guardR = rIndex
+				guardC = cIndex
 			}
 		}
 	}
 
-	guardDirection := (&day6GuardDirection{}).NextDirection()
-	distinctMoves := make(map[day6GridPos]bool)
-	distinctMoves[guardPos] = true
-	newObstaclePositions := make(map[day6GridPos]bool)
+	vectorX, vectorY := 0, -1
+	distinctMoves := make(map[day6Pos]bool)
+	distinctMoves[day6Pos{guardR, guardC}] = true
+	newObstaclePositions := make(map[day6Pos]bool)
 
 	type positionWithVector struct {
-		Pos       day6GridPos
-		Direction day6GuardDirection
+		Pos        day6Pos
+		VecX, VecY int
 	}
 
 	for {
-		nextPos := guardPos.NextPosition(guardDirection)
-		_, positionAlreadyVisited := distinctMoves[nextPos]
-		if nextPos.Row < 0 || nextPos.Row == len(in) || nextPos.Col < 0 || nextPos.Col == len(in[0]) {
+		newR := guardR + vectorY
+		newC := guardC + vectorX
+		_, alreadyVisited := distinctMoves[day6Pos{newR, newC}]
+		if newR < 0 || newR == len(in) || newC < 0 || newC == len(in[0]) {
 			break
-		} else if in[nextPos.Row][nextPos.Col] == '#' {
-			guardDirection = guardDirection.NextDirection()
+		} else if in[newR][newC] == '#' {
+			vectorX, vectorY = nextGuardDirection(vectorX, vectorY)
 			continue
-		} else if len(distinctMoves) > 1 && !positionAlreadyVisited {
+		} else if len(distinctMoves) > 1 && !alreadyVisited {
 			// let's create an obstacle at the new position and see if it creates a loop
-			obstaclePos := nextPos
-			loopDirection := guardDirection.NextDirection()
-			curPosition := guardPos
-			visited := make(map[day6GridPos]bool)
+			lVecX, lVecY := nextGuardDirection(vectorX, vectorY)
+			loopStartCol, loopStartRow := guardC, guardR
+			loopCol, loopRow := loopStartCol, loopStartRow
+			positions := make([]day6Pos, 0)
 			positionVectors := make(map[positionWithVector]bool)
-
 			for {
-				curPosition = curPosition.NextPosition(loopDirection)
+				loopRow += lVecY
+				loopCol += lVecX
+				curPosition := day6Pos{loopRow, loopCol}
 
-				if curPosition.Row < 0 || curPosition.Row == len(in) || curPosition.Col < 0 || curPosition.Col == len(in[0]) {
+				if loopRow < 0 || loopRow == len(in) || loopCol < 0 || loopCol == len(in[0]) {
 					break
-				} else if in[curPosition.Row][curPosition.Col] == '#' || curPosition == obstaclePos {
-					curPosition = curPosition.PrevPosition(loopDirection)
-					loopDirection = loopDirection.NextDirection()
-				} else if _, ok := positionVectors[positionWithVector{curPosition, loopDirection}]; ok {
-					newObstaclePositions[obstaclePos] = true
+				} else if in[loopRow][loopCol] == '#' || loopRow == newR && loopCol == newC {
+					// reset to position before obstacle!
+					loopRow -= lVecY
+					loopCol -= lVecX
+
+					lVecX, lVecY = nextGuardDirection(lVecX, lVecY)
+				} else if _, ok := positionVectors[positionWithVector{curPosition, lVecX, lVecY}]; ok {
+					newObstaclePositions[day6Pos{newR, newC}] = true
+					//day6PrintLoop(in, positions, day6Pos{newR, newC})
 					break
 				} else {
-					visited[curPosition] = true
-					positionVectors[positionWithVector{curPosition, loopDirection}] = true
+					positions = append(positions, day6Pos{loopRow, loopCol})
+					positionVectors[positionWithVector{curPosition, lVecX, lVecY}] = true
 				}
 			}
 		}
-		guardPos = nextPos
-		distinctMoves[nextPos] = true
+		guardR = newR
+		guardC = newC
+		distinctMoves[day6Pos{newR, guardC}] = true
 	}
 
 	fmt.Println("Positions Visited: ", len(distinctMoves))
+	fmt.Println("Obstacle Positiosn: ", newObstaclePositions)
 	fmt.Println("Obstacle Count: ", len(newObstaclePositions))
 }
 
@@ -118,36 +130,8 @@ func day6Input() []string {
 	return rows
 }
 
-// NextDirection Change the guards direction by one turn. If given an unitialized guard direction, we initialize it.
-func (d day6GuardDirection) NextDirection() day6GuardDirection {
-	switch {
-	case d.ChangeX == 0 && d.ChangeY == -1:
-		return day6GuardDirection{1, 0}
-	case d.ChangeX == 1 && d.ChangeY == 0:
-		return day6GuardDirection{0, 1}
-	case d.ChangeX == 0 && d.ChangeY == 1:
-		return day6GuardDirection{-1, 0}
-	case d.ChangeX == -1 && d.ChangeY == 0 || d.ChangeX == 0 && d.ChangeY == 0:
-		return day6GuardDirection{0, -1}
-	default:
-		panic("invalid combination for x and y")
-	}
-}
-
-type day6GuardDirection struct {
-	ChangeX, ChangeY int
-}
-
-func (g day6GridPos) NextPosition(d day6GuardDirection) day6GridPos {
-	return day6GridPos{Col: g.Col + d.ChangeX, Row: g.Row + d.ChangeY}
-}
-
-func (g day6GridPos) PrevPosition(d day6GuardDirection) day6GridPos {
-	return day6GridPos{Col: g.Col - d.ChangeX, Row: g.Row - d.ChangeY}
-}
-
-type day6GridPos struct {
-	Row, Col int
+type day6Pos struct {
+	R, C int
 }
 
 func day5PagesMatchRules(rules []day5Rule, pages []int) (bool, int) {
