@@ -1,5 +1,13 @@
 package main
 
+import (
+	"fmt"
+	"time"
+)
+
 func main() {
-	day7Level1()
+	t := time.Now()
+	day8Level2()
+	d := time.Now()
+	fmt.Println(d.Sub(t))
 }
