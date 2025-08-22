@@ -13,7 +13,10 @@ type day7data struct {
 	Target  int
 }
 
-func (d day7data) isValid(i, t int) bool {
+func (d *day7data) isValid(i, t int) bool {
+	if i > t {
+		return false
+	}
 	if i == len(d.Numbers) {
 		return t == d.Target
 	}
