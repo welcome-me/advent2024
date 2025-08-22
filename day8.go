@@ -13,8 +13,9 @@ type day8Cordinate struct {
 }
 
 type day8Antinode day8Cordinate
+type day8AntinodeGenerator func(position int) day8Antinode
 
-func day8CreatAntinodes(f, s day8Cordinate) (day8Antinode, day8Antinode) {
+func day8CreatAntinodes(f, s day8Cordinate) (day8AntinodeGenerator, day8AntinodeGenerator) {
 	fx, fy, sx, sy := 0, 0, 0, 0
 	if s.C < f.C { // s is left of f, so f needs added to, and s needs subtracted from
 		fx = f.C - s.C
@@ -30,7 +31,9 @@ func day8CreatAntinodes(f, s day8Cordinate) (day8Antinode, day8Antinode) {
 		sy = s.R - f.R
 		fy = -sy
 	}
-	return day8Antinode{f.C + fx, f.R + fy}, day8Antinode{s.C + sx, s.R + sy}
+
+	return func(position int) day8Antinode { return day8Antinode{f.C + fx*position, f.R + fy*position} },
+		func(position int) day8Antinode { return day8Antinode{s.C + sx*position, s.R + sy*position} }
 }
 
 type day8Map struct {
@@ -62,19 +65,29 @@ func (m *day8Map) printAntinodes(nodes []day8Antinode, antennaeToPrint rune) {
 	}
 }
 
-func day8Level1() {
+func day8Level2() {
 	grid := day8Input()
-	antinodes := make(map[day8Antinode]bool, 0)
+	antinodeMap := make(map[day8Antinode]bool)
 	for key := range maps.Keys(grid.Antennae) {
 		groupedAntennae, _ := grid.Antennae[key]
+		//antinodes := make([]day8Antinode, 0)
 		for a1ind, a1 := range groupedAntennae {
 			for _, a2 := range groupedAntennae[a1ind+1:] {
-				ant1, ant2 := day8CreatAntinodes(a1, a2)
-				if grid.containsAntinode(ant1) {
-					antinodes[ant1] = true
-				}
-				if grid.containsAntinode(ant2) {
-					antinodes[ant2] = true
+				gen1, gen2 := day8CreatAntinodes(a1, a2)
+				for pos := 0; ; pos++ {
+					ant1, ant2 := gen1(pos), gen2(pos)
+					containsAnt1, containsAnt2 := grid.containsAntinode(ant1), grid.containsAntinode(ant2)
+					if containsAnt1 {
+						antinodeMap[ant1] = true
+						//antinodes = append(antinodes, ant1)
+					}
+					if containsAnt2 {
+						antinodeMap[ant2] = true
+						//antinodes = append(antinodes, ant2)
+					}
+					if !containsAnt1 && !containsAnt2 {
+						break
+					}
 				}
 			}
 		}
@@ -83,7 +96,33 @@ func day8Level1() {
 		//fmt.Println()
 	}
 
-	fmt.Println("Unique Antinodes: ", len(antinodes))
+	fmt.Println("Unique Antinodes Positions: ", len(antinodeMap))
+}
+
+func day8Level1() {
+	grid := day8Input()
+	antinodeMap := make(map[day8Antinode]bool)
+	for key := range maps.Keys(grid.Antennae) {
+		groupedAntennae, _ := grid.Antennae[key]
+		//antinodes := make([]day8Antinode, 0)
+		for a1ind, a1 := range groupedAntennae {
+			for _, a2 := range groupedAntennae[a1ind+1:] {
+				gen1, gen2 := day8CreatAntinodes(a1, a2)
+				ant1, ant2 := gen1(1), gen2(1)
+				if grid.containsAntinode(ant1) {
+					antinodeMap[ant1] = true
+				}
+				if grid.containsAntinode(ant2) {
+					antinodeMap[ant2] = true
+				}
+			}
+		}
+
+		//grid.printAntinodes(antinodes, key)
+		//fmt.Println()
+	}
+
+	fmt.Println("Unique Antinodes Positions: ", len(antinodeMap))
 }
 
 func day8Input() (m day8Map) {

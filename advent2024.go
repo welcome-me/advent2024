@@ -1,5 +1,5 @@
 package main
 
 func main() {
-	day8Level1()
+	day8Level2()
 }
