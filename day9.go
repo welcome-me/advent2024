@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 )
 
@@ -10,7 +11,49 @@ type day9diskBlock struct {
 	FileId int
 }
 
+func (d *day9diskBlock) isFreeSpace() bool {
+	return d.FileId == -1
+}
+
 type day9diskMap []day9diskBlock
+
+func (d day9diskMap) lastFileIndex() int {
+	for i := len(d) - 1; i >= 0; i-- {
+		if !d[i].isFreeSpace() {
+			return i
+		}
+	}
+	return -1
+}
+
+func (d *day9diskMap) printCheckSum() {
+	checkSum := 0
+	for i, b := range *d {
+		if !b.isFreeSpace() {
+			checkSum += b.FileId * i
+		}
+	}
+
+	fmt.Println("Checksum: ", checkSum)
+}
+
+func day9Level1() {
+	fragDisk := day9Input()
+
+	for blockInd, block := range fragDisk {
+		lastFileInd := fragDisk.lastFileIndex()
+		if lastFileInd == blockInd {
+			break
+		}
+		if block.isFreeSpace() {
+			fragDisk[blockInd] = fragDisk[lastFileInd]
+			fragDisk[lastFileInd].FileId = -1
+		}
+	}
+
+	fmt.Println(fragDisk)
+	fragDisk.printCheckSum()
+}
 
 func day9Input() day9diskMap {
 	scanner := bufio.NewScanner(os.Stdin)
