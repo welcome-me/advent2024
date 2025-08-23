@@ -20,49 +20,24 @@ func (m *day10Map) elevation(point day10Point) int {
 	return m.Rows[point.R][point.C]
 }
 
-func (m *day10Map) pointsReachable(startPoint, endPoint day10Point) bool {
-	if startPoint == endPoint {
-		return true
-	}
-
+func (m *day10Map) pointsReachable(startPoint, endPoint day10Point, targetElevation int) bool {
 	elevation, pointExists := m.elevationIfExists(startPoint)
-	if !pointExists {
+	if startPoint == endPoint {
+		return elevation == targetElevation
+	}
+	if !pointExists || elevation != targetElevation {
 		return false
 	}
 
 	up := day10Point{C: startPoint.C, R: startPoint.R - 1}
-	if e, ok := m.elevationIfExists(up); ok && e == elevation+1 {
-		reachable := m.pointsReachable(up, endPoint)
-		if reachable {
-			return true
-		}
-	}
 	down := day10Point{C: startPoint.C, R: startPoint.R + 1}
-	if e, ok := m.elevationIfExists(down); ok && e == elevation+1 {
-		reachable := m.pointsReachable(down, endPoint)
-		if reachable {
-			return true
-		}
-	}
 	left := day10Point{C: startPoint.C - 1, R: startPoint.R}
-	if e, ok := m.elevationIfExists(left); ok && e == elevation+1 {
-		reachable := m.pointsReachable(left, endPoint)
-		if reachable {
-			return true
-		}
-	}
 	right := day10Point{C: startPoint.C + 1, R: startPoint.R}
-	if e, ok := m.elevationIfExists(right); ok && e == elevation+1 {
-		reachable := m.pointsReachable(right, endPoint)
-		if reachable {
-			return true
-		}
-	}
-	return false
+	return m.pointsReachable(up, endPoint, targetElevation+1) || m.pointsReachable(down, endPoint, targetElevation+1) || m.pointsReachable(left, endPoint, targetElevation+1) || m.pointsReachable(right, endPoint, targetElevation+1)
 }
 
 func (m *day10Map) isReachable(zero, nine day10Point) bool {
-	return m.pointsReachable(zero, nine)
+	return m.pointsReachable(zero, nine, 0)
 }
 
 func (m *day10Map) elevationIfExists(point day10Point) (int, bool) {
