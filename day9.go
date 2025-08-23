@@ -26,15 +26,65 @@ func (d day9diskMap) lastFileIndex() int {
 	return -1
 }
 
-func (d *day9diskMap) printCheckSum() {
+func (d day9diskMap) printCheckSum() {
 	checkSum := 0
-	for i, b := range *d {
+	for i, b := range d {
 		if !b.isFreeSpace() {
 			checkSum += b.FileId * i
 		}
 	}
 
 	fmt.Println("Checksum: ", checkSum)
+}
+
+func day9Level2() {
+	fragDisk := day9Input()
+
+	alreadyChecked := make(map[int]bool)
+	fileStartIndex := len(fragDisk) - 1
+	for fileStartIndex > 0 { // if we are the first block, free space won't exist before us
+		// skip free space
+		for ; fileStartIndex > 0 && fragDisk[fileStartIndex].isFreeSpace(); fileStartIndex-- {
+		}
+		fileId := fragDisk[fileStartIndex].FileId
+		fileLen := 1
+		// get length of this file
+		for ; fileStartIndex-fileLen >= 0 && fragDisk[fileStartIndex-fileLen].FileId == fileId; fileLen++ {
+		}
+		fileStartIndex = fileStartIndex - fileLen + 1
+		_, wasChecked := alreadyChecked[fileId]
+		if wasChecked {
+			fileStartIndex--
+			continue
+		}
+		alreadyChecked[fileId] = true
+		// find first empty block that will fit this file
+		continguousEmpties := 0
+		emptyStartIndex := 0
+		for emptyStartIndex+continguousEmpties <= fileStartIndex {
+			if fragDisk[emptyStartIndex+continguousEmpties].isFreeSpace() {
+				continguousEmpties++
+				if continguousEmpties == fileLen {
+					break
+				}
+			} else {
+				emptyStartIndex += continguousEmpties + 1
+				continguousEmpties = 0
+			}
+		}
+
+		if continguousEmpties == fileLen {
+			fileBlocks := make([]day9diskBlock, fileLen)
+			// backup our file
+			copy(fileBlocks, fragDisk[fileStartIndex:fileStartIndex+fileLen])
+			// overwrite file with blank space
+			copy(fragDisk[fileStartIndex:fileStartIndex+fileLen], fragDisk[emptyStartIndex:emptyStartIndex+fileLen])
+			// copy file to blank space
+			copy(fragDisk[emptyStartIndex:emptyStartIndex+fileLen], fileBlocks)
+		}
+	}
+
+	fragDisk.printCheckSum()
 }
 
 func day9Level1() {
@@ -51,7 +101,7 @@ func day9Level1() {
 		}
 	}
 
-	fmt.Println(fragDisk)
+	//fmt.Println(fragDisk)
 	fragDisk.printCheckSum()
 }
 
