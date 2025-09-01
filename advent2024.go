@@ -7,7 +7,8 @@ import (
 
 func main() {
 	t := time.Now()
-	day10Level1and2()
+	day11Level1()
+	day11Level2()
 	d := time.Now()
 	fmt.Println(d.Sub(t))
 }
